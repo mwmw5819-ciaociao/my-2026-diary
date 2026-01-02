@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026 生活實驗室紀錄板</title>
+    <style>
+        :root { --primary: #6c5ce7; --bg: #f9f9fb; --sunday: #ff7675; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); margin: 0; display: flex; }
+        
+        /* 側邊欄 */
+        #sidebar { width: 300px; height: 100vh; background: white; border-right: 1px solid #ddd; padding: 20px; position: fixed; }
+        #main-content { margin-left: 340px; padding: 40px; width: 100%; }
+        
+        .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .day-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); padding-bottom: 10px; }
+        
+        textarea { width: 100%; border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 14px; }
+        .media-preview { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .media-preview img, .media-preview video { max-width: 200px; border-radius: 8px; border: 1px solid #eee; }
+        
+        .sunday-section { background: #fff5f5; border: 1px dashed var(--sunday); padding: 15px; border-radius: 8px; margin-top: 15px; }
+        .save-btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; transition: 0.3s; }
+        .save-btn:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+
+<div id="sidebar">
+    <h2>📅 2026 紀錄目標</h2>
+    <div class="card">
+        <h4>✨ 每週提醒</h4>
+        <p>記得做一件自己愛的事情！</p>
+        <input type="checkbox" id="love-self-check"> 我這週愛了自己
+    </div>
+    <div id="calendar-nav">
+        </div>
+</div>
+
+<div id="main-content">
+    <h1>2026 年生活日誌</h1>
+    <div id="entry-container">
+        </div>
+</div>
+
+<script>
+    const container = document.getElementById('entry-container');
+    const loveSelfCheck = document.getElementById('love-self-check');
+
+    // 生成 2026 全年日期
+    function init2026() {
+        const startDate = new Date('2026-01-01');
+        const endDate = new Date('2026-12-31');
+        
+        for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+            renderDay(new Date(d));
+        }
+    }
+
+    function renderDay(date) {
+        const dateStr = date.toISOString().split('T')[0];
+        const isSunday = date.getDay() === 0;
+        const savedData = JSON.parse(localStorage.getItem(dateStr) || '{}');
+
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+            <div class="day-header">
+                <h3>${dateStr} (${['日','一','二','三','四','五','六'][date.getDay()]})</h3>
+                <button class="save-btn" onclick="saveData('${dateStr}')">儲存本日</button>
+            </div>
+            
+            <label>做的事情 / 一句日記：</label>
+            <textarea id="text-${dateStr}" rows="3" placeholder="今天發生了什麼？">${savedData.text || ''}</textarea>
+            
+            <div class="media-section">
+                <input type="file" accept="image/*,video/*" onchange="handleFile(event, '${dateStr}')">
+                <div class="media-preview" id="media-${dateStr}">
+                    ${savedData.media ? renderMedia(savedData.media) : ''}
+                </div>
+            </div>
+
+            ${isSunday ? `
+                <div class="sunday-section">
+                    <strong>❤️ 本週最開心的事情：</strong>
+                    <textarea id="happy-${dateStr}" rows="2" placeholder="回顧這週...">${savedData.happy || ''}</textarea>
+                </div>
+            ` : ''}
+        `;
+        container.appendChild(div);
+    }
+
+    // 處理媒體上傳
+    function handleFile(event, dateStr) {
+        const file = event.target.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const mediaData = e.target.result;
+            document.getElementById(`media-${dateStr}`).innerHTML = renderMedia(mediaData);
+            // 暫存到屬性以便儲存
+            document.getElementById(`media-${dateStr}`).dataset.tempMedia = mediaData;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function renderMedia(src) {
+        if (src.startsWith('data:video')) {
+            return `<video src="${src}" controls></video>`;
+        }
+        return `<img src="${src}">`;
+    }
+
+    // 儲存至 LocalStorage
+    function saveData(dateStr) {
+        const data = {
+            text: document.getElementById(`text-${dateStr}`).value,
+            happy: document.getElementById(`happy-${dateStr}`) ? document.getElementById(`happy-${dateStr}`).value : null,
+            media: document.getElementById(`media-${dateStr}`).dataset.tempMedia || 
+                   (JSON.parse(localStorage.getItem(dateStr) || '{}')).media
+        };
+        localStorage.setItem(dateStr, JSON.stringify(data));
+        alert(dateStr + ' 紀錄成功！');
+    }
+
+    init2026();
+</script>
+
+</body>
+</html>
